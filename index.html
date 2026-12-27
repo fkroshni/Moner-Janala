@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moner Janala</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FBF9F5',
+            paper: '#FFFFFF',
+            stoneSoft: '#F3EFE8',
+            ink: '#22211F',
+            muted: '#66625B',
+            sage: '#5E7466',
+            sageSoft: '#EAF0EC',
+            terra: '#B86B52',
+            terraSoft: '#F8ECE7',
+            slateCalm: '#5A6D7C',
+            slateSoft: '#EBF0F3',
+            amberSoft: '#FBF3E4',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FBF9F5;
+      color: #22211F;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .editorial-card {
+      background: #FFFFFF;
+      border: 1px solid #EAE4DA;
+      border-radius: 1.25rem;
+      box-shadow: 0 4px 20px -10px rgba(34, 33, 31, 0.08);
+    }
+    .pill-btn {
+      transition: all 0.18s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-sageSoft selection:text-ink">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    // =========================================================================
+    // STORAGE & INITIAL SEED DATA
+    // =========================================================================
+    const STORAGE_KEY = 'emotional_diary_4f21cf_v1';
+    const LEDGER_KEY = 'emotional_diary_4f21cf_ledger_v1';
+
+    const PRESET_TRIGGERS = [
+      { category: 'Silence & Distance', label: 'Long silence / ghosting' },
+      { category: 'Silence & Distance', label: 'Read receipts without reply' },
+      { category: 'Silence & Distance', label: 'Late-night disappearance' },
+      { category: 'Tone & Shifts', label: 'Sudden coldness or one-word replies' },
+      { category: 'Tone & Shifts', label: 'Comparing past warmth to now' },
+      { category: 'Reliability', label: 'Broken or postponed plans' },
+      { category: 'Reliability', label: 'Vague or shifting excuses' },
+      { category: 'Digital Clues', label: 'Social media activity while silent' },
+      { category: 'Digital Clues', label: 'Online status without reaching out' },
+      { category: 'Emotional Safety', label: 'Feeling like an afterthought' }
+    ];
+
+    const PANIC_SYMPTOMS = [
+      'Chest tightness / racing heart',
+      'Stomach drop / nausea',
+      'Shortness of breath',
+      'Looping worst-case thoughts',
+      'Shaking / cold hands',
+      'Urge to check phone endlessly',
+      'Dizziness / derealization'
+    ];
+
+    const EXPECTATION_SCENARIOS = [
+      {
+        scenario: 'Going offline for 24+ hours',
+        typical: 'A brief heads-up ("busy day, will text tomorrow") so the other person isn’t left guessing.',
+        avoidantShift: 'Often pulls inward to regulate overwhelm, unintentionally creating silence that reads as abandonment.'
+      },
+      {
+        scenario: 'Canceling or delaying plans',
+        typical: 'Owning the change early and proposing a concrete alternative time.',
+        avoidantShift: 'May give vague excuses or delay replying to avoid conflict or guilt.'
+      },
+      {
+        scenario: 'After an emotional tension',
+        typical: 'Reassurance that feelings are still intact even if space is needed.',
+        avoidantShift: 'May go quiet or act neutral, leaving the anxious partner hypervigilant.'
+      }
+    ];
+
+    const PSYCH_PATTERNS = [
+      {
+        title: 'Anxious Attachment Activation',
+        tag: 'Educational Lens',
+        summary: 'When closeness feels threatened by silence, the nervous system treats distance like danger, sparking urgency, scanning, and fear of being replaced.'
+      },
+      {
+        title: 'Hypervigilance & Uncertainty Paranoia',
+        tag: 'Educational Lens',
+        summary: 'Ambiguous gaps invite the mind to fill in blanks with worst-case narratives—especially when past reassurance was inconsistent.'
+      },
+      {
+        title: 'Protest & Detachment Swing',
+        tag: 'Educational Lens',
+        summary: 'Oscillating between desperate pleas for contact and vows to "feel nothing" is a protective rebound from exhaustion, not a switch you can flip.'
+      },
+      {
+        title: 'Panic / Sympathetic Surge',
+        tag: 'Educational Lens',
+        summary: 'Body-level alarms (chest tightness, dread, compulsive checking) need somatic grounding before any relationship conversation.'
+      },
+      {
+        title: 'Emotional Burnout & Self-Erasure',
+        tag: 'Educational Lens',
+        summary: 'Shrinking your needs to keep someone from leaving eventually breeds resentment and numbness.'
+      }
+    ];
+
+    const MCQ_QUESTIONS = [
+      {
+        id: 'mood',
+        label: '1. Current emotional baseline',
+        options: [
+          { value: 1, text: 'Heavy / heartbroken' },
+          { value: 2, text: 'Raw & guarded' },
+          { value: 3, text: 'Mixed / numb' },
+          { value: 4, text: 'Steadier than usual' },
+          { value: 5, text: 'Calm & grounded' }
+        ]
+      },
+      {
+        id: 'anxiety',
+        label: '2. Anxiety / paranoia intensity right now',
+        options: [
+          { value: 1, text: 'Minimal (1–2)' },
+          { value: 2, text: 'Noticeable (3–4)' },
+          { value: 3, text: 'Elevated (5–6)' },
+          { value: 4, text: 'High / spiraling (7–8)' },
+          { value: 5, text: 'Panic threshold (9–10)' }
+        ]
+      },
+      {
+        id: 'urge',
+        label: '3. Urge to reach out vs. detach',
+        options: [
+          { value: 1, text: 'Strong urge to text/check' },
+          { value: 2, text: 'Leaning toward reassurance' },
+          { value: 3, text: 'Torn in the middle' },
+          { value: 4, text: 'Trying to hold back' },
+          { value: 5, text: 'Practicing quiet detachment' }
+        ]
+      },
+      {
+        id: 'distance',
+        label: '4. Perceived distance from Asif',
+        options: [
+          { value: 1, text: 'Close & connected' },
+          { value: 2, text: 'Slightly quiet' },
+          { value: 3, text: 'Uncertain / foggy' },
+          { value: 4, text: 'Distant / ghosted' },
+          { value: 5, text: 'Completely shut out' }
+        ]
+      }
+    ];
+
+    function defaultState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        sessionUser: null, // 'Roshni' | 'Asif' | null
+        activeTab: 'overview',
+        toast: null,
+        days21: Array.from({ length: 21 }, (_, i) => ({
+          day: i + 1,
+          done: i < 3,
+          note: i === 0 ? 'Muted notifications for 4 hours.' : i === 1 ? 'Wrote out my text instead of sending.' : i === 2 ? 'Ate dinner without checking last seen.' : ''
+        })),
+        checkIns: [
+          { date: '2026-12-23', mood: 2, anxiety: 4, urge: 2, distance: 4, shared: true },
+          { date: '2026-12-24', mood: 1, anxiety: 5, urge: 1, distance: 5, shared: true },
+          { date: '2026-12-25', mood: 3, anxiety: 3, urge: 4, distance: 3, shared: false },
+          { date: '2026-12-26', mood: 2, anxiety: 4, urge: 3, distance: 4, shared: true },
+          { date: today, mood: 2, anxiety: 4, urge: 3, distance: 4, shared: true }
+        ],
+        entries: [
+          {
+            id: 'e-1',
+            createdAt: '2026-12-26 21:15',
+            expectedFromAsif: 'A simple message saying he needed space instead of vanishing for 36 hours.',
+            normalExpectation: 'In a committed relationship, partners usually communicate delays or check in briefly.',
+            actualAction: 'Ghosted after saying "brb" and reappeared briefly with a meme.',
+            whatHurt: 'My stomach dropped when I saw he was online elsewhere. I felt invisible.',
+            detachmentEffort: 'Archived the chat for two hours and read a chapter before looking.',
+            triggers: ['Long silence / ghosting', 'Social media activity while silent'],
+            anxietyLevel: 8,
+            panicLogged: true,
+            panicDuration: '25 mins',
+            panicSymptoms: ['Chest tightness / racing heart', 'Looping worst-case thoughts', 'Urge to check phone endlessly'],
+            groundingNote: 'Cold water on wrists + 4-7-8 breathing.',
+            sharedWithAsif: true,
+            asifReply: 'I hear how painful that silence was. I didn’t mean to make you feel invisible—I get overwhelmed and shut down, and I need to own that better.',
+            replyRevisions: []
+          },
+          {
+            id: 'e-2',
+            createdAt: '2026-12-25 16:40',
+            expectedFromAsif: 'Warmth after I shared that I was anxious.',
+            normalExpectation: 'Basic emotional acknowledgment when a partner names distress.',
+            actualAction: 'Delayed reply by 14 hours with "idk what to say".',
+            whatHurt: 'Trying to sound "chill" so I wouldn’t push him away left me feeling hollow.',
+            detachmentEffort: 'Reminding myself that his avoidance is his pattern, not proof I am unlovable.',
+            triggers: ['Sudden coldness or one-word replies'],
+            anxietyLevel: 6,
+            panicLogged: false,
+            panicDuration: '',
+            panicSymptoms: [],
+            groundingNote: '',
+            sharedWithAsif: false,
+            asifReply: '',
+            replyRevisions: []
+          }
+        ],
+        smiles: [
+          { id: 's-1', date: '2026-12-27', text: 'Warm masala chai on the balcony while the breeze felt genuinely peaceful.', tag: 'Somatic calm' },
+          { id: 's-2', date: '2026-12-26', text: 'Laughed for ten minutes over an old voice note with my sister.', tag: 'Connection' }
+        ],
+        packetMeta: {
+          sharedAllStampedAt: null,
+          sharedBy: null,
+          packetReplies: [
+            {
+              id: 'pr-1',
+              author: 'Asif',
+              createdAt: '2026-12-27 18:10',
+              capacityNote: 'Low energy / work overload',
+              stance: 'Acknowledgment + Boundary',
+              message: 'Reading all of this makes me see how loud the silence feels on your side. I still cannot promise instant replies when I am drained, but I want to give a 1-line heads-up before disappearing.',
+              revisions: []
+            }
+          ]
+        },
+        ledger: [],
+        loginForm: { username: 'Roshni', password: '', error: '', showHint: false },
+        entryForm: {
+          expectedFromAsif: '',
+          normalExpectation: 'Clear, respectful communication and basic reassurance when plans shift.',
+          actualAction: '',
+          whatHurt: '',
+          detachmentEffort: '',
+          triggers: ['Long silence / ghosting'],
+          customTrigger: '',
+          anxietyLevel: 6,
+          panicLogged: false,
+          panicDuration: '15 mins',
+          panicSymptoms: [],
+          groundingNote: '',
+          sharedWithAsif: true
+        },
+        mcqDraft: { mood: 2, anxiety: 4, urge: 3, distance: 4, shared: true },
+        smileDraft: { text: '', tag: 'Micro-joy' },
+        filterSharedOnly: false,
+        asifRepliesDraft: {},
+        asifStructuredDraft: {},
+        packetReplyDraft: { capacityNote: 'Low energy / overwhelm', stance: 'Acknowledgment + Reassurance', message: '' },
+        ledgerFilters: { author: 'all', type: 'all', status: 'all' }
+      };
+    }
+
+    function nowStamp() {
+      const now = new Date();
+      return `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+    }
+
+    function appendLedgerRecord(record) {
+      const entry = {
+        ledgerId: `ldg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        recordedAt: nowStamp(),
+        appendOnly: true,
+        ...record
+      };
+      state.ledger.unshift(entry);
+      try {
+        localStorage.setItem(LEDGER_KEY, JSON.stringify(state.ledger));
+      } catch (e) {
+        console.error('Failed to persist ledger', e);
+      }
+      return entry;
+    }
+
+    function ensureSeededLedger(st) {
+      if (Array.isArray(st.ledger) && st.ledger.length > 0) return st.ledger;
+      const seeded = [];
+      (st.entries || []).forEach(e => {
+        seeded.push({
+          ledgerId: `ldg-seed-${e.id}`,
+          recordedAt: e.createdAt,
+          author: 'Roshni',
+          type: 'diary_entry',
+          targetId: e.id,
+          sharedWithAsif: true,
+          replied: Boolean(e.asifReply),
+          payload: { ...e }
+        });
+        if (e.asifReply) {
+          seeded.push({
+            ledgerId: `ldg-seed-reply-${e.id}`,
+            recordedAt: e.createdAt,
+            author: 'Asif',
+            type: 'entry_reply',
+            targetId: e.id,
+            sharedWithAsif: true,
+            replied: true,
+            payload: {
+              message: e.asifReply,
+              capacityNote: 'Not specified',
+              stance: 'Acknowledgment',
+              revisions: e.replyRevisions || []
+            }
+          });
+        }
+      });
+      (st.checkIns || []).forEach((c, idx) => {
+        seeded.push({
+          ledgerId: `ldg-seed-mcq-${idx}`,
+          recordedAt: `${c.date} 09:00`,
+          author: 'Roshni',
+          type: 'mcq_checkin',
+          targetId: `mcq-${c.date}`,
+          sharedWithAsif: true,
+          replied: false,
+          payload: { ...c }
+        });
+      });
+      (st.smiles || []).forEach(s => {
+        seeded.push({
+          ledgerId: `ldg-seed-smile-${s.id}`,
+          recordedAt: `${s.date} 19:00`,
+          author: 'Roshni',
+          type: 'smile_log',
+          targetId: s.id,
+          sharedWithAsif: true,
+          replied: false,
+          payload: { ...s }
+        });
+      });
+      (st.packetMeta?.packetReplies || []).forEach(r => {
+        seeded.push({
+          ledgerId: `ldg-seed-pkt-${r.id}`,
+          recordedAt: r.createdAt,
+          author: 'Asif',
+          type: 'packet_reply',
+          targetId: 'full-packet',
+          sharedWithAsif: true,
+          replied: true,
+          payload: { ...r }
+        });
+      });
+      return seeded;
+    }
+
+    function loadState() {
+      const base = defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const merged = raw ? { ...base, ...JSON.parse(raw) } : base;
+        merged.entryForm = { ...base.entryForm, ...(merged.entryForm || {}) };
+        merged.mcqDraft = { ...base.mcqDraft, ...(merged.mcqDraft || {}) };
+        merged.smileDraft = { ...base.smileDraft, ...(merged.smileDraft || {}) };
+        merged.packetMeta = { ...base.packetMeta, ...(merged.packetMeta || {}) };
+        merged.packetReplyDraft = { ...base.packetReplyDraft, ...(merged.packetReplyDraft || {}) };
+        merged.ledgerFilters = { ...base.ledgerFilters, ...(merged.ledgerFilters || {}) };
+        const rawLedger = localStorage.getItem(LEDGER_KEY);
+        if (rawLedger) {
+          const parsedLedger = JSON.parse(rawLedger);
+          if (Array.isArray(parsedLedger) && parsedLedger.length) merged.ledger = parsedLedger;
+        }
+        merged.ledger = ensureSeededLedger(merged);
+        return merged;
+      } catch {
+        base.ledger = ensureSeededLedger(base);
+        return base;
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(LEDGER_KEY, JSON.stringify(state.ledger));
+      } catch (e) {
+        console.error('Failed to save state', e);
+      }
+    }
+
+    function buildDetailedSharePacket() {
+      const lines = [
+        '============================================================',
+        'MONER JANALA · 4f21cf — FULL SHARED PACKET FOR ASIF',
+        `Generated: ${nowStamp()}`,
+        `Audit Stamp: ${state.packetMeta.sharedAllStampedAt ? `${state.packetMeta.sharedAllStampedAt} by ${state.packetMeta.sharedBy}` : 'Not yet stamped'}`,
+        `Total Append-Only Ledger Records: ${state.ledger.length}`,
+        'Note: Educational reflection lenses only — not clinical diagnoses.',
+        '============================================================',
+        '',
+        '--- 1. DIARY & EXPECTATION VS. REALITY LOGS ---'
+      ];
+
+      state.entries.forEach((e, i) => {
+        lines.push(
+          `[${i + 1}] ${e.createdAt} (ID: ${e.id}) · Anxiety: ${e.anxietyLevel}/10 · Panic: ${e.panicLogged ? `Yes (${e.panicDuration || 'brief'})` : 'No'}`,
+          `    Partner Standard: ${e.normalExpectation || '—'}`,
+          `    Roshni Expected: ${e.expectedFromAsif || '—'}`,
+          `    What Asif Did:   ${e.actualAction || '—'}`,
+          `    Sadness/Hurt:    ${e.whatHurt || '—'}`,
+          `    Detachment:      ${e.detachmentEffort || '—'}`,
+          `    Triggers:        ${(e.triggers || []).join(', ') || 'None'}`,
+          `    Panic Symptoms:  ${(e.panicSymptoms || []).join(', ') || 'None'} | Grounding: ${e.groundingNote || '—'}`,
+          `    Asif Latest Reply: ${e.asifReply || 'No reply yet'}`,
+          ''
+        );
+      });
+
+      lines.push('--- 2. DAILY MCQ CHECK-UPS ---');
+      state.checkIns.forEach(c => {
+        lines.push(`- ${c.date}: Mood ${c.mood}/5 · Anxiety ${c.anxiety}/5 · Urge ${c.urge}/5 · Distance ${c.distance}/5`);
+      });
+
+      lines.push('', '--- 3. WHAT MADE ME SMILE TODAY ---');
+      state.smiles.forEach(s => {
+        lines.push(`- [${s.date}] (${s.tag}) ${s.text}`);
+      });
+
+      lines.push('', '--- 4. 21-DAY DETACHMENT EXPERIMENT ---');
+      const doneCount = state.days21.filter(d => d.done).length;
+      lines.push(`Completed: ${doneCount}/21 days (Note: Habit formation varies; ~66-day averages are often cited rather than a strict 21-day guarantee.)`);
+
+      lines.push('', '--- 5. ASIF PACKET REPLIES ---');
+      (state.packetMeta.packetReplies || []).forEach(r => {
+        lines.push(`- [${r.createdAt}] ${r.stance} (${r.capacityNote}): ${r.message}`);
+      });
+
+      return lines.join('\n');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        state.toast = null;
+        render();
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // AUTH & NAVIGATION ACTIONS
+    // =========================================================================
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = state.loginForm.username;
+      const pw = state.loginForm.password.trim();
+      const valid = (user === 'Roshni' && pw === 'Gulbahar') || (user === 'Asif' && pw === 'Avoidant');
+      if (!valid) {
+        state.loginForm.error = 'Credentials did not match. Check the account name and password.';
+        render();
+        return;
+      }
+      state.sessionUser = user;
+      state.activeTab = user === 'Roshni' ? 'overview' : 'shared';
+      state.loginForm.error = '';
+      state.loginForm.password = '';
+      saveState();
+      showToast(`Signed in as ${user}`);
+    }
+
+    function signOut() {
+      state.sessionUser = null;
+      state.loginForm.password = '';
+      state.loginForm.error = '';
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // SVG TREND CHART
+    // =========================================================================
+    function renderTrendChart(checkIns) {
+      const data = checkIns.slice(-7);
+      if (!data.length) return '<p class="text-sm text-muted">No check-ins yet.</p>';
+      const w = 520, h = 150, padX = 36, padY = 22;
+      const stepX = data.length > 1 ? (w - padX * 2) / (data.length - 1) : 0;
+
+      const pts = (key) => data.map((d, i) => {
+        const x = padX + i * stepX;
+        const val = Number(d[key] || 1);
+        const y = h - padY - ((val - 1) / 4) * (h - padY * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      return `
+        <div class="w-full overflow-x-auto">
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto min-w-[320px]">
+            ${[1,2,3,4,5].map(v => {
+              const y = h - padY - ((v - 1) / 4) * (h - padY * 2);
+              return `<line x1="${padX}" y1="${y}" x2="${w - padX}" y2="${y}" stroke="#EFEAE1" stroke-dasharray="3 3" />`;
+            }).join('')}
+            <polyline fill="none" stroke="#B86B52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts('anxiety')}" />
+            <polyline fill="none" stroke="#5E7466" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts('mood')}" />
+            ${data.map((d, i) => {
+              const x = padX + i * stepX;
+              const yA = h - padY - ((d.anxiety - 1) / 4) * (h - padY * 2);
+              const yM = h - padY - ((d.mood - 1) / 4) * (h - padY * 2);
+              return `
+                <circle cx="${x}" cy="${yA}" r="4" fill="#B86B52" />
+                <circle cx="${x}" cy="${yM}" r="4" fill="#5E7466" />
+                <text x="${x}" y="${h - 4}" text-anchor="middle" font-size="10" fill="#66625B">${d.date.slice(5)}</text>
+              `;
+            }).join('')}
+          </svg>
+        </div>
+        <div class="flex flex-wrap gap-4 mt-2 text-xs text-muted">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-terra inline-block"></span>Anxiety / Paranoia</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sage inline-block"></span>Mood Baseline</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // LOGIN SCREEN
+    // =========================================================================
+    function renderLogin() {
+      const f = state.loginForm;
+      return `
+        <div class="flex-1 flex items-center justify-center px-4 py-10">
+          <div class="w-full max-w-md editorial-card p-7 sm:p-9">
+            <div class="flex items-center justify-between mb-6">
+              <span class="text-xs uppercase tracking-[0.18em] text-muted font-medium">4f21cf · Sanctuary</span>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-sageSoft text-sage font-medium">Private Space</span>
+            </div>
+
+            <h1 class="font-serif text-3xl text-ink tracking-tight mb-2">Moner Janala</h1>
+            <p class="text-sm text-muted leading-relaxed mb-7">
+              A quiet space for Roshni to log expectations, triggers, panic surges, and detachment—and for Asif to read shared reflections without defensiveness.
+            </p>
+
+            <form id="loginForm" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-muted mb-2">Choose Account</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  ${['Roshni', 'Asif'].map(role => {
+                    const active = f.username === role;
+                    return `
+                      <button type="button" data-role="${role}" class="role-select p-3 rounded-xl border text-left transition ${
+                        active ? 'border-sage bg-sageSoft text-ink font-medium' : 'border-[#E6E0D5] bg-ivory text-muted hover:text-ink'
+                      }">
+                        <div class="text-sm">${role}</div>
+                        <div class="text-[11px] opacity-80">${role === 'Roshni' ? 'Full Diary & Controls' : 'Partner Shared View'}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <label for="passwordInput" class="block text-xs font-medium text-muted mb-1.5">Password</label>
+                <input id="passwordInput" type="password" autocomplete="current-password" value="${escapeHtml(f.password)}"
+                  placeholder="Enter password"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD8CC] bg-ivory text-sm focus:outline-none focus:border-sage" />
+              </div>
+
+              ${f.error ? `<div class="p-3 rounded-xl bg-terraSoft text-terra text-xs">${escapeHtml(f.error)}</div>` : ''}
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-ink text-ivory text-sm font-medium hover:bg-[#34322F] transition">
+                Sign in as ${escapeHtml(f.username)}
+              </button>
+            </form>
+
+            <div class="mt-5 pt-4 border-t border-[#EFEAE1] flex items-center justify-between text-xs text-muted">
+              <button type="button" id="toggleHintBtn" class="underline hover:text-ink">
+                ${f.showHint ? 'Hide access hint' : 'Show access hint'}
+              </button>
+              <span>Saved locally</span>
+            </div>
+
+            ${f.showHint ? `
+              <div class="mt-3 p-3 rounded-xl bg-stoneSoft text-xs text-muted space-y-1">
+                <div><strong class="text-ink">Roshni:</strong> Gulbahar (full access)</div>
+                <div><strong class="text-ink">Asif:</strong> Avoidant (shared entries & calm reply)</div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // OVERVIEW, MCQ & DIARY RENDERERS
+    // =========================================================================
+    function renderOverview(doneDays, sharedEntries, latestCheckIn) {
+      const panicCount = state.entries.filter(e => e.panicLogged).length;
+      const avgAnxiety = state.entries.length
+        ? (state.entries.reduce((acc, e) => acc + Number(e.anxietyLevel || 0), 0) / state.entries.length).toFixed(1)
+        : '0.0';
+
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="editorial-card p-4">
+              <div class="text-xs text-muted">Latest Mood</div>
+              <div class="font-serif text-2xl text-ink mt-1">${latestCheckIn.mood} / 5</div>
+              <div class="text-[11px] text-sage mt-1">Daily MCQ baseline</div>
+            </div>
+            <div class="editorial-card p-4">
+              <div class="text-xs text-muted">Avg Log Anxiety</div>
+              <div class="font-serif text-2xl text-terra mt-1">${avgAnxiety} / 10</div>
+              <div class="text-[11px] text-muted mt-1">${panicCount} panic event(s) logged</div>
+            </div>
+            <div class="editorial-card p-4">
+              <div class="text-xs text-muted">21-Day Detachment</div>
+              <div class="font-serif text-2xl text-ink mt-1">${doneDays} / 21</div>
+              <div class="text-[11px] text-muted mt-1">Self-regulation practice</div>
+            </div>
+            <div class="editorial-card p-4">
+              <div class="text-xs text-muted">Shared Packet Logs</div>
+              <div class="font-serif text-2xl text-ink mt-1">${sharedEntries.length}</div>
+              <div class="text-[11px] text-sage mt-1">Mirrored with Asif</div>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 editorial-card p-6">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="font-serif text-xl text-ink">7-Day Mood vs. Anxiety Trend</h2>
+                  <p class="text-xs text-muted">From your daily MCQ check-ups</p>
+                </div>
+                <button type="button" data-tab="mcq" class="tab-btn text-xs text-sage underline">Log today</button>
+              </div>
+              ${renderTrendChart(state.checkIns)}
+            </div>
+
+            <div class="lg:col-span-5 editorial-card p-6 flex flex-col justify-between space-y-4">
+              <div>
+                <h2 class="font-serif text-xl text-ink">Quick Actions</h2>
+                <p class="text-xs text-muted mt-1">Keep your reflections grounded and synchronized.</p>
+                <div class="mt-4 space-y-2.5">
+                  <button type="button" data-tab="diary" class="tab-btn w-full py-2.5 px-4 rounded-xl bg-ink text-ivory text-xs font-medium text-left flex items-center justify-between hover:bg-[#33312E] transition">
+                    <span>Write Expectation vs. Reality Log</span>
+                    <span>→</span>
+                  </button>
+                  <button type="button" data-tab="packet" class="tab-btn w-full py-2.5 px-4 rounded-xl bg-sageSoft text-sage text-xs font-medium text-left flex items-center justify-between hover:opacity-90 transition">
+                    <span>Open Shared Packet for Asif</span>
+                    <span>→</span>
+                  </button>
+                  <button type="button" data-tab="repliesMirror" class="tab-btn w-full py-2.5 px-4 rounded-xl bg-stoneSoft text-ink text-xs font-medium text-left flex items-center justify-between hover:opacity-90 transition">
+                    <span>Check Asif’s Replies Mirror</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-ivory border border-[#EAE4DA] text-xs text-muted">
+                Latest Smile: <strong class="text-ink">${escapeHtml(state.smiles[0]?.text || 'None yet')}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif text-xl text-ink">Recent Diary Entries</h2>
+              <button type="button" data-tab="diary" class="tab-btn text-xs text-sage underline">View all & write</button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+              ${state.entries.slice(0, 2).map(renderEntryCard).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMcqTab() {
+      const d = state.mcqDraft;
+      return `
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <form id="mcqForm" class="lg:col-span-7 editorial-card p-6 space-y-5">
+            <div>
+              <h2 class="font-serif text-2xl text-ink">Daily MCQ Check-Up</h2>
+              <p class="text-xs text-muted mt-1">Fast, low-friction check-in for today. Appends to the permanent ledger.</p>
+            </div>
+
+            ${MCQ_QUESTIONS.map(q => `
+              <div class="space-y-2">
+                <div class="text-xs font-medium text-ink">${escapeHtml(q.label)}</div>
+                <div class="grid sm:grid-cols-2 gap-2">
+                  ${q.options.map(opt => {
+                    const active = Number(d[q.id]) === opt.value;
+                    return `
+                      <button type="button" data-mcq-q="${q.id}" data-mcq-v="${opt.value}"
+                        class="mcq-opt pill-btn p-2.5 rounded-xl border text-left text-xs ${
+                          active ? 'border-sage bg-sageSoft text-ink font-medium' : 'border-[#E6E0D5] bg-ivory text-muted hover:text-ink'
+                        }">
+                        ${escapeHtml(opt.text)}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+
+            <label class="flex items-center gap-2 text-xs text-muted pt-1">
+              <input id="mcqShared" type="checkbox" ${d.shared ? 'checked' : ''} class="rounded border-[#DFD8CC]" />
+              Include in Asif’s shared packet summary
+            </label>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-sage text-white text-sm font-medium hover:opacity-95 transition">
+              Save Today’s Check-Up
+            </button>
+          </form>
+
+          <div class="lg:col-span-5 space-y-5">
+            <div class="editorial-card p-6">
+              <h3 class="font-serif text-lg text-ink mb-2">Recent Trajectory</h3>
+              ${renderTrendChart(state.checkIns)}
+            </div>
+            <div class="editorial-card p-5 space-y-2">
+              <h3 class="font-serif text-base text-ink">Check-In History</h3>
+              ${[...state.checkIns].reverse().map(c => `
+                <div class="flex items-center justify-between text-xs py-1.5 border-b border-[#EFEAE1] last:border-b-0">
+                  <span class="font-medium text-ink">${escapeHtml(c.date)}</span>
+                  <span class="text-muted">Mood ${c.mood} · Anxiety ${c.anxiety} · Urge ${c.urge} · Dist ${c.distance}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDiaryTab() {
+      const ef = state.entryForm;
+      const list = state.filterSharedOnly ? state.entries.filter(e => e.sharedWithAsif) : state.entries;
+
+      return `
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <form id="diaryForm" class="lg:col-span-6 editorial-card p-6 space-y-4">
+            <div>
+              <h2 class="font-serif text-2xl text-ink">Diary & Expectation vs. Reality</h2>
+              <p class="text-xs text-muted mt-1">Separate what you hoped for from what actually happened—and notice your body’s alarm.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-muted mb-1">Typical Partner Standard</label>
+              <input id="fNormal" type="text" value="${escapeHtml(ef.normalExpectation)}" class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-muted mb-1">What I Expected from Asif</label>
+              <textarea id="fExpected" rows="2" class="w-full p-3 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" placeholder="e.g., A quick heads-up before going offline...">${escapeHtml(ef.expectedFromAsif)}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-muted mb-1">What Asif Actually Did</label>
+              <textarea id="fActual" rows="2" class="w-full p-3 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" placeholder="e.g., Disappeared for 24 hours without replying...">${escapeHtml(ef.actualAction)}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-muted mb-1">Where It Hurt / Sadness</label>
+              <textarea id="fHurt" rows="2" class="w-full p-3 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" placeholder="Name the ache without judging yourself...">${escapeHtml(ef.whatHurt)}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-muted mb-1">Detachment / Self-Regulation Effort</label>
+              <input id="fDetach" type="text" value="${escapeHtml(ef.detachmentEffort)}" placeholder="e.g., Muted chat for 1 hour, drank water" class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" />
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-muted">Triggers Activated</label>
+              <div class="flex flex-wrap gap-1.5">
+                ${PRESET_TRIGGERS.map(t => {
+                  const active = (ef.triggers || []).includes(t.label);
+                  return `
+                    <button type="button" data-trigger="${escapeHtml(t.label)}"
+                      class="trigger-chip pill-btn px-2.5 py-1 rounded-full text-xs border ${
+                        active ? 'bg-terraSoft border-terra text-terra font-medium' : 'bg-ivory border-[#E6E0D5] text-muted hover:text-ink'
+                      }">${escapeHtml(t.label)}</button>
+                  `;
+                }).join('')}
+              </div>
+              <input id="fCustomTrigger" type="text" value="${escapeHtml(ef.customTrigger)}" placeholder="Optional custom trigger..." class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory text-xs" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <label for="fAnxiety" class="font-medium text-muted">Anxiety Intensity</label>
+                <span class="font-semibold text-terra">${ef.anxietyLevel} / 10</span>
+              </div>
+              <input id="fAnxiety" type="range" min="1" max="10" value="${ef.anxietyLevel}" class="w-full accent-terra" />
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-ivory border border-[#E6E0D5] space-y-3">
+              <label class="flex items-center gap-2 text-xs font-medium text-ink">
+                <input id="fPanicLogged" type="checkbox" ${ef.panicLogged ? 'checked' : ''} class="rounded border-[#DFD8CC]" />
+                Panic / sympathetic surge occurred
+              </label>
+              ${ef.panicLogged ? `
+                <div class="space-y-2.5">
+                  <input id="fPanicDuration" type="text" value="${escapeHtml(ef.panicDuration)}" placeholder="Duration (e.g., 20 mins)" class="w-full px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-white text-xs" />
+                  <div class="flex flex-wrap gap-1.5">
+                    ${PANIC_SYMPTOMS.map(sym => {
+                      const active = (ef.panicSymptoms || []).includes(sym);
+                      return `
+                        <button type="button" data-symptom="${escapeHtml(sym)}"
+                          class="symptom-chip pill-btn px-2.5 py-1 rounded-full text-[11px] border ${
+                            active ? 'bg-terra text-white border-terra' : 'bg-white border-[#E6E0D5] text-muted'
+                          }">${escapeHtml(sym)}</button>
+                      `;
+                    }).join('')}
+                  </div>
+                  <input id="fGrounding" type="text" value="${escapeHtml(ef.groundingNote)}" placeholder="Grounding used (e.g., 4-7-8 breathing, cold water)" class="w-full px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-white text-xs" />
+                </div>
+              ` : ''}
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-muted">
+              <input id="fShared" type="checkbox" ${ef.sharedWithAsif ? 'checked' : ''} class="rounded border-[#DFD8CC]" />
+              Share in Asif’s packet (mirrored in append-only ledger)
+            </label>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-ink text-ivory text-sm font-medium hover:bg-[#33312E] transition">
+              Save Diary Entry
+            </button>
+          </form>
+
+          <div class="lg:col-span-6 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif text-xl text-ink">Logged Entries (${list.length})</h3>
+              <button type="button" id="toggleSharedFilter" class="px-3 py-1.5 rounded-full text-xs border border-[#DFD8CC] bg-white text-ink">
+                ${state.filterSharedOnly ? 'Showing Shared Only' : 'Show All'}
+              </button>
+            </div>
+            ${list.length ? list.map(renderEntryCard).join('') : '<div class="editorial-card p-6 text-sm text-muted">No entries match this filter.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN APP SHELL
+    // =========================================================================
+    function renderApp() {
+      const isRoshni = state.sessionUser === 'Roshni';
+      const tabs = isRoshni
+        ? [
+            { id: 'overview', label: 'Overview' },
+            { id: 'mcq', label: 'Daily MCQ' },
+            { id: 'diary', label: 'Diary & Reality' },
+            { id: 'packet', label: 'Shared Packet' },
+            { id: 'repliesMirror', label: 'Asif’s Replies Mirror' },
+            { id: 'ledger', label: 'Full Log Ledger' },
+            { id: 'detachment', label: '21-Day Tracker' },
+            { id: 'smiles', label: 'Smiles' },
+            { id: 'patterns', label: 'Triggers & Lenses' }
+          ]
+        : [
+            { id: 'shared', label: 'Shared Packet & Replies' },
+            { id: 'summary', label: 'Expectations vs. Reality' },
+            { id: 'ledger', label: 'Full Log Ledger' },
+            { id: 'patterns', label: 'Reference Guide' }
+          ];
+
+      if (!tabs.some(t => t.id === state.activeTab)) {
+        state.activeTab = tabs[0].id;
+      }
+
+      const doneDays = state.days21.filter(d => d.done).length;
+      const sharedEntries = state.entries.filter(e => e.sharedWithAsif);
+      const latestCheckIn = state.checkIns[state.checkIns.length - 1] || { mood: 3, anxiety: 3, distance: 3 };
+      const allAsifRepliesCount =
+        state.entries.filter(e => e.asifReply).length +
+        (state.packetMeta.packetReplies || []).length;
+
+      return `
+        <header class="sticky top-0 z-20 bg-ivory/90 backdrop-blur border-b border-[#EAE4DA]">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-serif text-xl text-ink">Moner Janala</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-stoneSoft text-muted">4f21cf</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-sageSoft text-sage">Ledger: ${state.ledger.length}</span>
+                </div>
+                <p class="text-xs text-muted">Signed in as <strong class="text-ink">${escapeHtml(state.sessionUser)}</strong> · ${isRoshni ? 'Diary Owner (Packet & Ledger Sync)' : 'Partner Packet & Reply Sync'}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="copySummaryBtn" class="px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Copy Detailed Share Packet
+              </button>
+              <button id="exportTxtBtn" class="px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Export .TXT
+              </button>
+              <button id="exportJsonBtn" class="px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Backup .JSON
+              </button>
+              <button id="signOutBtn" class="px-3 py-1.5 rounded-xl bg-ink text-ivory text-xs hover:bg-[#33312E] transition">
+                Switch / Sign Out
+              </button>
+            </div>
+          </div>
+
+          <nav class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${tabs.map(t => `
+              <button data-tab="${t.id}" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
+                state.activeTab === t.id ? 'bg-sage text-white' : 'bg-stoneSoft text-muted hover:text-ink'
+              }">${t.label}</button>
+            `).join('')}
+          </nav>
+        </header>
+
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <div class="p-3.5 rounded-2xl bg-amberSoft border border-[#EADBC0] text-xs text-muted leading-relaxed flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong class="text-ink">Gentle Note:</strong> Checklists, triggers, and psychological lenses are for reflection—not clinical diagnoses. Every log and Asif reply is mirrored in both sections and stored in an append-only ledger.
+            </div>
+            <span class="text-[11px] font-medium text-ink">Asif Replies Synced: ${allAsifRepliesCount}</span>
+          </div>
+
+          ${state.activeTab === 'overview' ? renderOverview(doneDays, sharedEntries, latestCheckIn) : ''}
+          ${state.activeTab === 'mcq' ? renderMcqTab() : ''}
+          ${state.activeTab === 'diary' ? renderDiaryTab() : ''}
+          ${state.activeTab === 'packet' ? renderSharedPacketTab(true) : ''}
+          ${state.activeTab === 'repliesMirror' ? renderRepliesMirrorTab() : ''}
+          ${state.activeTab === 'ledger' ? renderFullLedgerTab() : ''}
+          ${state.activeTab === 'detachment' ? renderDetachmentTab(doneDays) : ''}
+          ${state.activeTab === 'smiles' ? renderSmilesTab() : ''}
+          ${state.activeTab === 'shared' ? renderSharedPacketTab(false) : ''}
+          ${state.activeTab === 'summary' ? renderAsifSummaryTab(sharedEntries) : ''}
+          ${state.activeTab === 'patterns' ? renderPatternsTab() : ''}
+        </main>
+      `;
+    }
+
+    function renderSharedPacketTab(isRoshniView) {
+      const stamp = state.packetMeta.sharedAllStampedAt;
+      const packetReplies = state.packetMeta.packetReplies || [];
+      const prDraft = state.packetReplyDraft;
+      const packetEntries = isRoshniView ? state.entries : state.entries.filter(e => e.sharedWithAsif);
+
+      return `
+        <div class="space-y-6">
+          <div class="editorial-card p-6 flex flex-wrap items-start justify-between gap-4">
+            <div class="max-w-2xl">
+              <div class="flex items-center gap-2 mb-1">
+                <h2 class="font-serif text-2xl text-ink">Shared Packet for Asif</h2>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sageSoft text-sage font-medium">Complete Sync</span>
+              </div>
+              <p class="text-sm text-muted">
+                Compiles diary logs, MCQ check-ups, panic/anxiety events, triggers, detachment notes, smiles, and Asif replies into one shareable dossier.
+              </p>
+              <div class="text-xs text-muted mt-2">
+                Audit Stamp: <strong class="text-ink">${stamp ? `${escapeHtml(stamp)} (${escapeHtml(state.packetMeta.sharedBy || 'Roshni')})` : 'Pending stamp'}</strong>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="stampSharedAllBtn" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-medium hover:opacity-95 transition">
+                Mark Shared with Asif (Audit Stamp)
+              </button>
+              <button type="button" id="packetCopyBtn" class="px-4 py-2 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Copy Packet Text
+              </button>
+              <button type="button" id="packetTxtBtn" class="px-4 py-2 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Download .TXT
+              </button>
+              <button type="button" id="packetJsonBtn" class="px-4 py-2 rounded-xl border border-[#DFD8CC] bg-white text-xs text-ink hover:bg-stoneSoft transition">
+                Download .JSON
+              </button>
+            </div>
+          </div>
+
+          <div class="editorial-card p-6 space-y-4">
+            <h3 class="font-serif text-xl text-ink">Asif’s Packet-Level Response & History</h3>
+            <p class="text-xs text-muted">
+              ${isRoshniView ? 'Mirrored live from Asif’s section. Every reply and revision is preserved permanently.' : 'Respond to the full packet with your capacity note, stance, and message. Saved replies immediately appear in Roshni’s mirror and Full Log Ledger.'}
+            </p>
+
+            ${!isRoshniView ? `
+              <form id="packetReplyForm" class="p-4 rounded-2xl bg-ivory border border-[#E6E0D5] space-y-3">
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-muted mb-1">Your Availability / Capacity Note</label>
+                    <input id="prCapacity" type="text" value="${escapeHtml(prDraft.capacityNote)}" class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-muted mb-1">Response Stance</label>
+                    <select id="prStance" class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-white text-xs">
+                      ${['Acknowledgment + Reassurance', 'Acknowledgment + Boundary', 'Repair Plan / Check-in Time', 'Honest Overwhelm Note'].map(st => `<option ${prDraft.stance === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <textarea id="prMessage" rows="3" class="w-full p-3 rounded-xl border border-[#DFD8CC] bg-white text-sm" placeholder="Write a calm, non-defensive reply to Roshni’s full packet...">${escapeHtml(prDraft.message)}</textarea>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-sage text-white text-xs font-medium hover:opacity-95 transition">
+                  Save Packet Reply (Syncs to Both Sections)
+                </button>
+              </form>
+            ` : ''}
+
+            <div class="space-y-2.5">
+              ${packetReplies.length ? packetReplies.map(r => `
+                <div class="p-4 rounded-2xl bg-sageSoft/60 border border-[#D4E0D8] space-y-1.5 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-semibold text-sage">Asif · ${escapeHtml(r.stance)}</span>
+                    <span class="text-muted">${escapeHtml(r.createdAt)} · Capacity: ${escapeHtml(r.capacityNote || '—')}</span>
+                  </div>
+                  <p class="text-ink text-sm leading-relaxed">${escapeHtml(r.message)}</p>
+                  ${(r.revisions || []).length ? `
+                    <div class="pt-1 text-[11px] text-muted">
+                      Revisions: ${r.revisions.map(rev => `[${escapeHtml(rev.at)}] ${escapeHtml(rev.message)}`).join(' · ')}
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('') : '<p class="text-xs text-muted">No packet-level replies recorded yet.</p>'}
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="font-serif text-xl text-ink">Compiled Diary Logs (${packetEntries.length})</h3>
+            ${packetEntries.map(entry => {
+              const draftReply = state.asifRepliesDraft[entry.id] ?? entry.asifReply ?? '';
+              const structDraft = state.asifStructuredDraft[entry.id] || { capacityNote: 'Low energy / quiet', stance: 'Acknowledgment + Reassurance' };
+              return `
+                <article class="editorial-card p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-medium text-ink">${escapeHtml(entry.createdAt)} · ID: ${escapeHtml(entry.id)}</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-terraSoft text-terra">Anxiety ${entry.anxietyLevel}/10</span>
+                      <span class="px-2 py-0.5 rounded-full ${entry.sharedWithAsif ? 'bg-sageSoft text-sage' : 'bg-stoneSoft text-muted'}">${entry.sharedWithAsif ? 'Shared in Packet' : 'Private'}</span>
+                    </div>
+                  </div>
+                  <div class="grid md:grid-cols-3 gap-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-ivory border border-[#EFEAE1]">
+                      <div class="text-muted font-medium mb-0.5">Partner Standard</div>
+                      <div class="text-ink">${escapeHtml(entry.normalExpectation || '—')}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amberSoft/70 border border-[#EADBC0]">
+                      <div class="text-ink font-medium mb-0.5">Roshni Expected</div>
+                      <div class="text-ink">${escapeHtml(entry.expectedFromAsif || '—')}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slateSoft/70 border border-[#DCE5EB]">
+                      <div class="text-slateCalm font-medium mb-0.5">What Asif Did</div>
+                      <div class="text-ink">${escapeHtml(entry.actualAction || '—')}</div>
+                    </div>
+                  </div>
+                  <div class="text-xs text-ink space-y-1">
+                    ${entry.whatHurt ? `<div><strong class="text-muted">Sadness / Hurt:</strong> ${escapeHtml(entry.whatHurt)}</div>` : ''}
+                    ${entry.detachmentEffort ? `<div><strong class="text-muted">Detachment Effort:</strong> ${escapeHtml(entry.detachmentEffort)}</div>` : ''}
+                    <div><strong class="text-muted">Triggers:</strong> ${escapeHtml((entry.triggers || []).join(', ') || 'None')}</div>
+                    ${entry.panicLogged ? `<div><strong class="text-terra">Panic Attack:</strong> ${escapeHtml(entry.panicDuration || 'brief')} · Symptoms: ${escapeHtml((entry.panicSymptoms || []).join(', ') || '—')} · Grounding: ${escapeHtml(entry.groundingNote || '—')}</div>` : ''}
+                  </div>
+
+                  ${entry.asifReply ? `
+                    <div class="p-3 rounded-xl bg-sageSoft/70 border border-[#D4E0D8] text-xs space-y-1">
+                      <div class="font-medium text-sage">Stored Asif Reply (Mirrored in Both Sections)</div>
+                      <div class="text-ink">${escapeHtml(entry.asifReply)}</div>
+                      ${(entry.replyRevisions || []).length ? `<div class="text-[11px] text-muted">Edit history: ${entry.replyRevisions.map(rv => `[${escapeHtml(rv.at)}] ${escapeHtml(rv.message)}`).join(' | ')}</div>` : ''}
+                    </div>
+                  ` : ''}
+
+                  ${!isRoshniView ? `
+                    <div class="pt-2 border-t border-[#EFEAE1] space-y-2">
+                      <div class="grid sm:grid-cols-2 gap-2">
+                        <input type="text" data-struct-cap="${entry.id}" value="${escapeHtml(structDraft.capacityNote)}" placeholder="Capacity note" class="asif-struct-cap px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-ivory text-xs" />
+                        <select data-struct-stance="${entry.id}" class="asif-struct-stance px-3 py-1.5 rounded-xl border border-[#DFD8CC] bg-ivory text-xs">
+                          ${['Acknowledgment + Reassurance', 'Acknowledgment + Boundary', 'Repair Plan / Check-in Time', 'Honest Overwhelm Note'].map(st => `<option ${structDraft.stance === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                      </div>
+                      <textarea data-reply-id="${entry.id}" rows="2" class="asif-reply-input w-full p-3 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" placeholder="Reply to this log (prior versions are kept in revision history)...">${escapeHtml(draftReply)}</textarea>
+                      <button type="button" data-save-reply="${entry.id}" class="save-reply-btn px-4 py-2 rounded-xl bg-sage text-white text-xs font-medium">
+                        Save & Mirror Reply
+                      </button>
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRepliesMirrorTab() {
+      const entryReplies = state.entries.filter(e => e.asifReply);
+      const packetReplies = state.packetMeta.packetReplies || [];
+      return `
+        <div class="space-y-5">
+          <div class="editorial-card p-6">
+            <h2 class="font-serif text-2xl text-ink">Asif’s Replies Mirror (Roshni’s View)</h2>
+            <p class="text-sm text-muted mt-1">
+              Every reply Asif saves in his section—whether to a single log or the full shared packet—is mirrored here with timestamps and revision history.
+            </p>
+          </div>
+
+          <div class="editorial-card p-5 space-y-3">
+            <h3 class="font-serif text-lg text-ink">Full-Packet Replies (${packetReplies.length})</h3>
+            ${packetReplies.length ? packetReplies.map(r => `
+              <div class="p-3.5 rounded-xl bg-sageSoft/60 border border-[#D4E0D8] text-xs space-y-1">
+                <div class="flex justify-between text-muted">
+                  <strong class="text-sage">${escapeHtml(r.stance)}</strong>
+                  <span>${escapeHtml(r.createdAt)} · ${escapeHtml(r.capacityNote || '—')}</span>
+                </div>
+                <p class="text-ink text-sm">${escapeHtml(r.message)}</p>
+              </div>
+            `).join('') : '<p class="text-xs text-muted">No packet replies yet.</p>'}
+          </div>
+
+          <div class="editorial-card p-5 space-y-3">
+            <h3 class="font-serif text-lg text-ink">Log-Specific Replies (${entryReplies.length})</h3>
+            ${entryReplies.length ? entryReplies.map(e => `
+              <div class="p-3.5 rounded-xl bg-ivory border border-[#E6E0D5] text-xs space-y-1.5">
+                <div class="flex justify-between text-muted">
+                  <span>Log ${escapeHtml(e.id)} · ${escapeHtml(e.createdAt)}</span>
+                  <span class="text-sage font-medium">Replied</span>
+                </div>
+                <div class="text-muted">Expected: ${escapeHtml(e.expectedFromAsif)}</div>
+                <div class="p-2.5 rounded-lg bg-sageSoft/70 text-ink text-sm">Asif: ${escapeHtml(e.asifReply)}</div>
+                ${(e.replyRevisions || []).length ? `<div class="text-[11px] text-muted">Revisions: ${e.replyRevisions.map(rv => `[${escapeHtml(rv.at)}] ${escapeHtml(rv.message)}`).join(' · ')}</div>` : ''}
+              </div>
+            `).join('') : '<p class="text-xs text-muted">No log-specific replies yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFullLedgerTab() {
+      const f = state.ledgerFilters;
+      const filtered = state.ledger.filter(rec => {
+        if (f.author !== 'all' && rec.author !== f.author) return false;
+        if (f.type !== 'all' && rec.type !== f.type) return false;
+        if (f.status === 'replied' && !rec.replied) return false;
+        if (f.status === 'unreplied' && rec.replied) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="editorial-card p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-serif text-2xl text-ink">Full Append-Only Log Ledger</h2>
+                <p class="text-xs text-muted mt-0.5">Permanent chronological record of every diary entry, MCQ check-up, smile, and Asif reply. Nothing is ever overwritten or deleted.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-sageSoft text-sage text-xs font-medium">${filtered.length} / ${state.ledger.length} records</span>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-3 text-xs">
+              <select id="ledgerAuthorFilter" class="px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory">
+                <option value="all" ${f.author === 'all' ? 'selected' : ''}>All Authors</option>
+                <option value="Roshni" ${f.author === 'Roshni' ? 'selected' : ''}>Roshni</option>
+                <option value="Asif" ${f.author === 'Asif' ? 'selected' : ''}>Asif</option>
+              </select>
+              <select id="ledgerTypeFilter" class="px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory">
+                <option value="all" ${f.type === 'all' ? 'selected' : ''}>All Types</option>
+                <option value="diary_entry" ${f.type === 'diary_entry' ? 'selected' : ''}>Diary Entries</option>
+                <option value="entry_reply" ${f.type === 'entry_reply' ? 'selected' : ''}>Asif Log Replies</option>
+                <option value="packet_reply" ${f.type === 'packet_reply' ? 'selected' : ''}>Asif Packet Replies</option>
+                <option value="mcq_checkin" ${f.type === 'mcq_checkin' ? 'selected' : ''}>MCQ Check-Ups</option>
+                <option value="smile_log" ${f.type === 'smile_log' ? 'selected' : ''}>Smiles</option>
+                <option value="packet_audit_stamp" ${f.type === 'packet_audit_stamp' ? 'selected' : ''}>Audit Stamps</option>
+              </select>
+              <select id="ledgerStatusFilter" class="px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory">
+                <option value="all" ${f.status === 'all' ? 'selected' : ''}>All Statuses</option>
+                <option value="replied" ${f.status === 'replied' ? 'selected' : ''}>Replied / Synced</option>
+                <option value="unreplied" ${f.status === 'unreplied' ? 'selected' : ''}>Awaiting Reply</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${filtered.map(rec => `
+              <div class="editorial-card p-4 text-xs space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full ${rec.author === 'Asif' ? 'bg-sageSoft text-sage' : 'bg-stoneSoft text-ink'} font-medium">${escapeHtml(rec.author)}</span>
+                    <span class="font-medium text-ink">${escapeHtml(rec.type)}</span>
+                    <span class="text-muted">Target: ${escapeHtml(rec.targetId || '—')}</span>
+                  </div>
+                  <span class="text-muted">${escapeHtml(rec.recordedAt)} · ${escapeHtml(rec.ledgerId)}</span>
+                </div>
+                <p class="text-ink leading-relaxed">${escapeHtml(
+                  rec.payload?.message ||
+                  rec.payload?.expectedFromAsif ||
+                  rec.payload?.text ||
+                  (rec.payload?.mood !== undefined ? `Mood ${rec.payload.mood}/5 · Anxiety ${rec.payload.anxiety}/5 · Distance ${rec.payload.distance}/5` : JSON.stringify(rec.payload))
+                )}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEntryCard(entry) {
+      return `
+        <article class="editorial-card p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="text-muted">${escapeHtml(entry.createdAt)}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-terraSoft text-terra font-medium">Anxiety ${entry.anxietyLevel}/10</span>
+              <span class="px-2 py-0.5 rounded-full ${entry.sharedWithAsif ? 'bg-sageSoft text-sage' : 'bg-stoneSoft text-muted'}">
+                ${entry.sharedWithAsif ? 'Shared with Asif' : 'Private'}
+              </span>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-ivory border border-[#EFEAE1]">
+              <div class="text-muted font-medium mb-0.5">Expected from Asif</div>
+              <div class="text-ink">${escapeHtml(entry.expectedFromAsif || '—')}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slateSoft/60 border border-[#DCE5EB]">
+              <div class="text-slateCalm font-medium mb-0.5">What Asif actually did</div>
+              <div class="text-ink">${escapeHtml(entry.actualAction || '—')}</div>
+            </div>
+          </div>
+
+          ${entry.whatHurt ? `<p class="text-xs text-ink"><strong class="text-muted">Hurt:</strong> ${escapeHtml(entry.whatHurt)}</p>` : ''}
+          ${entry.detachmentEffort ? `<p class="text-xs text-ink"><strong class="text-muted">Detachment attempt:</strong> ${escapeHtml(entry.detachmentEffort)}</p>` : ''}
+
+          ${entry.triggers?.length ? `
+            <div class="flex flex-wrap gap-1">
+              ${entry.triggers.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-stoneSoft text-muted">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          ` : ''}
+
+          ${entry.panicLogged ? `
+            <div class="p-2.5 rounded-xl bg-terraSoft/70 text-xs text-ink">
+              <strong>Panic logged</strong> (${escapeHtml(entry.panicDuration || 'brief')}) · ${escapeHtml(entry.groundingNote || 'Grounding used')}
+            </div>
+          ` : ''}
+
+          ${entry.asifReply ? `
+            <div class="p-3 rounded-xl bg-sageSoft/70 border border-[#D4E0D8] text-xs text-ink">
+              <div class="font-medium text-sage mb-0.5">Asif’s Calm Response (Mirrored)</div>
+              ${escapeHtml(entry.asifReply)}
+              ${(entry.replyRevisions || []).length ? `<div class="text-[11px] text-muted mt-1">Revisions: ${entry.replyRevisions.length}</div>` : ''}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }
+
+    function renderDetachmentTab(doneDays) {
+      return `
+        <div class="editorial-card p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-2xl text-ink">21-Day Detachment & Boundary Experiment</h2>
+              <p class="text-sm text-muted mt-1 max-w-2xl">
+                <strong>Is the 21-day rule true?</strong> Not as a strict guarantee. Habit research generally finds wide individual variation—often closer to ~66 days on average—and emotional detachment isn’t a timer you can force. Use this grid to practice self-regulation, not self-punishment.
+              </p>
+            </div>
+            <div class="px-4 py-2 rounded-2xl bg-sageSoft text-sage text-sm font-medium">${doneDays} / 21 completed</div>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-7 gap-2.5">
+            ${state.days21.map(d => `
+              <button type="button" data-day="${d.day}"
+                class="day-tile p-3 rounded-xl border text-left transition ${
+                  d.done ? 'bg-sageSoft border-sage text-ink' : 'bg-ivory border-[#E6E0D5] text-muted hover:text-ink'
+                }">
+                <div class="text-xs font-semibold">Day ${d.day}</div>
+                <div class="text-[11px] mt-1">${d.done ? 'Practiced' : 'Tap to log'}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSmilesTab() {
+      const s = state.smileDraft;
+      return `
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <form id="smileForm" class="lg:col-span-5 editorial-card p-6 space-y-4">
+            <h2 class="font-serif text-2xl text-ink">What Made Me Smile Today</h2>
+            <p class="text-xs text-muted">Small joys independent of Asif—rebuilding your own center of gravity.</p>
+            <textarea id="smileText" rows="3" class="w-full p-3 rounded-xl border border-[#DFD8CC] bg-ivory text-sm" placeholder="A song, sunlight, good food, a quiet walk...">${escapeHtml(s.text)}</textarea>
+            <select id="smileTag" class="w-full px-3 py-2 rounded-xl border border-[#DFD8CC] bg-ivory text-sm">
+              ${['Micro-joy', 'Somatic calm', 'Connection', 'Self-respect'].map(tag => `<option ${s.tag === tag ? 'selected' : ''}>${tag}</option>`).join('')}
+            </select>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-sage text-white text-sm font-medium hover:opacity-95 transition">
+              Save Smile
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 space-y-3">
+            ${state.smiles.map(item => `
+              <div class="editorial-card p-4">
+                <div class="flex items-center justify-between text-xs text-muted mb-1.5">
+                  <span>${escapeHtml(item.date)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-sageSoft text-sage">${escapeHtml(item.tag)}</span>
+                </div>
+                <p class="text-sm text-ink leading-relaxed">${escapeHtml(item.text)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAsifSummaryTab(sharedEntries) {
+      return `
+        <div class="editorial-card p-6 space-y-4">
+          <h2 class="font-serif text-2xl text-ink">Expectation vs. Action Summary</h2>
+          <p class="text-sm text-muted">Side-by-side look at shared moments so both of you can see the gap between hopes and behavior.</p>
+          <div class="space-y-3">
+            ${sharedEntries.length ? sharedEntries.map(e => `
+              <div class="p-4 rounded-2xl bg-ivory border border-[#E8E2D7] grid md:grid-cols-3 gap-3 text-xs">
+                <div><div class="text-muted font-medium mb-1">Expected</div><div class="text-ink">${escapeHtml(e.expectedFromAsif)}</div></div>
+                <div><div class="text-muted font-medium mb-1">Typical Standard</div><div class="text-ink">${escapeHtml(e.normalExpectation)}</div></div>
+                <div><div class="text-slateCalm font-medium mb-1">Actual Action</div><div class="text-ink">${escapeHtml(e.actualAction)}</div></div>
+              </div>
+            `).join('') : '<p class="text-sm text-muted">No shared entries yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPatternsTab() {
+      return `
+        <div class="space-y-6">
+          <div class="editorial-card p-6">
+            <h2 class="font-serif text-2xl text-ink mb-1">Partner Expectations Reference</h2>
+            <p class="text-xs text-muted mb-4">Comparing typical relational expectations with how avoidant stress often shows up.</p>
+            <div class="grid md:grid-cols-3 gap-3.5">
+              ${EXPECTATION_SCENARIOS.map(s => `
+                <div class="p-4 rounded-2xl bg-ivory border border-[#E8E2D7] space-y-2 text-xs">
+                  <div class="font-semibold text-ink text-sm">${escapeHtml(s.scenario)}</div>
+                  <div><span class="text-sage font-medium">Typical:</span> <span class="text-ink">${escapeHtml(s.typical)}</span></div>
+                  <div><span class="text-terra font-medium">Avoidant shift:</span> <span class="text-muted">${escapeHtml(s.avoidantShift)}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="editorial-card p-6">
+            <h2 class="font-serif text-2xl text-ink mb-1">Possible Psychological Patterns (Non-Diagnostic)</h2>
+            <p class="text-xs text-muted mb-4">Educational lenses to help name feelings—not clinical labels.</p>
+            <div class="grid md:grid-cols-2 gap-3.5">
+              ${PSYCH_PATTERNS.map(p => `
+                <div class="p-4 rounded-2xl bg-stoneSoft/70 border border-[#E6E0D5] space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-medium text-sm text-ink">${escapeHtml(p.title)}</h3>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white text-muted">${escapeHtml(p.tag)}</span>
+                  </div>
+                  <p class="text-xs text-muted leading-relaxed">${escapeHtml(p.summary)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER & EVENT BINDING
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      root.innerHTML = `
+        ${state.sessionUser ? renderApp() : renderLogin()}
+        ${state.toast ? `
+          <div class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-ink text-ivory text-xs shadow-lg">
+            ${escapeHtml(state.toast)}
+          </div>
+        ` : ''}
+      `;
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // Login
+      document.querySelectorAll('.role-select').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.loginForm.username = btn.dataset.role;
+          state.loginForm.error = '';
+          render();
+        });
+      });
+      const pwInput = document.getElementById('passwordInput');
+      if (pwInput) pwInput.addEventListener('input', e => { state.loginForm.password = e.target.value; });
+      const hintBtn = document.getElementById('toggleHintBtn');
+      if (hintBtn) hintBtn.addEventListener('click', () => { state.loginForm.showHint = !state.loginForm.showHint; render(); });
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) loginForm.addEventListener('submit', handleLogin);
+
+      // Header actions
+      const signOutBtn = document.getElementById('signOutBtn');
+      if (signOutBtn) signOutBtn.addEventListener('click', signOut);
+
+      const copyBtn = document.getElementById('copySummaryBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const text = buildDetailedSharePacket();
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Detailed share packet copied'); }
+          catch { showToast('Could not copy automatically'); }
+          document.body.removeChild(ta);
+        });
+      }
+
+      const exportTxtBtn = document.getElementById('exportTxtBtn');
+      if (exportTxtBtn) {
+        exportTxtBtn.addEventListener('click', () => {
+          downloadFile(`moner-janala-4f21cf-packet-${new Date().toISOString().slice(0,10)}.txt`, buildDetailedSharePacket(), 'text/plain;charset=utf-8');
+          showToast('Downloaded .TXT share report');
+        });
+      }
+
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      if (exportJsonBtn) {
+        exportJsonBtn.addEventListener('click', () => {
+          const backup = { app: 'Moner Janala · 4f21cf', exportedAt: nowStamp(), state, ledger: state.ledger };
+          downloadFile(`moner-janala-4f21cf-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(backup, null, 2), 'application/json');
+          showToast('Downloaded .JSON ledger backup');
+        });
+      }
+
+      // Packet actions
+      const stampBtn = document.getElementById('stampSharedAllBtn');
+      if (stampBtn) {
+        stampBtn.addEventListener('click', () => {
+          state.packetMeta.sharedAllStampedAt = nowStamp();
+          state.packetMeta.sharedBy = state.sessionUser;
+          appendLedgerRecord({
+            author: state.sessionUser,
+            type: 'packet_audit_stamp',
+            targetId: 'full-packet',
+            sharedWithAsif: true,
+            replied: false,
+            payload: { message: `Marked full packet shared with Asif at ${state.packetMeta.sharedAllStampedAt}` }
+          });
+          saveState();
+          render();
+          showToast('Audit stamp recorded in ledger');
+        });
+      }
+      const pCopy = document.getElementById('packetCopyBtn');
+      if (pCopy && copyBtn) pCopy.addEventListener('click', () => copyBtn.click());
+      const pTxt = document.getElementById('packetTxtBtn');
+      if (pTxt && exportTxtBtn) pTxt.addEventListener('click', () => exportTxtBtn.click());
+      const pJson = document.getElementById('packetJsonBtn');
+      if (pJson && exportJsonBtn) pJson.addEventListener('click', () => exportJsonBtn.click());
+
+      const packetReplyForm = document.getElementById('packetReplyForm');
+      if (packetReplyForm) {
+        packetReplyForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const cap = document.getElementById('prCapacity')?.value.trim() || 'Not specified';
+          const stance = document.getElementById('prStance')?.value || 'Acknowledgment + Reassurance';
+          const msg = document.getElementById('prMessage')?.value.trim() || '';
+          if (!msg) return;
+          const replyObj = {
+            id: `pr-${Date.now()}`,
+            author: 'Asif',
+            createdAt: nowStamp(),
+            capacityNote: cap,
+            stance,
+            message: msg,
+            revisions: []
+          };
+          state.packetMeta.packetReplies.unshift(replyObj);
+          state.packetReplyDraft.message = '';
+          appendLedgerRecord({
+            author: 'Asif',
+            type: 'packet_reply',
+            targetId: 'full-packet',
+            sharedWithAsif: true,
+            replied: true,
+            payload: replyObj
+          });
+          saveState();
+          render();
+          showToast('Packet reply saved & mirrored to Roshni');
+        });
+      }
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          render();
+        });
+      });
+
+      // MCQ
+      document.querySelectorAll('.mcq-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mcqDraft[btn.dataset.mcqQ] = Number(btn.dataset.mcqV);
+          render();
+        });
+      });
+      const mcqForm = document.getElementById('mcqForm');
+      if (mcqForm) {
+        mcqForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const today = new Date().toISOString().slice(0, 10);
+          const shared = document.getElementById('mcqShared')?.checked ?? true;
+          const record = { date: today, ...state.mcqDraft, shared };
+          const idx = state.checkIns.findIndex(c => c.date === today);
+          if (idx >= 0) state.checkIns[idx] = record;
+          else state.checkIns.push(record);
+          appendLedgerRecord({
+            author: 'Roshni',
+            type: 'mcq_checkin',
+            targetId: `mcq-${today}`,
+            sharedWithAsif: shared,
+            replied: false,
+            payload: record
+          });
+          saveState();
+          render();
+          showToast('Daily MCQ check-up saved & appended to ledger');
+        });
+      }
+
+      // Diary form
+      const syncEntryDraft = () => {
+        const ef = state.entryForm;
+        const g = id => document.getElementById(id);
+        if (g('fExpected')) ef.expectedFromAsif = g('fExpected').value;
+        if (g('fNormal')) ef.normalExpectation = g('fNormal').value;
+        if (g('fActual')) ef.actualAction = g('fActual').value;
+        if (g('fHurt')) ef.whatHurt = g('fHurt').value;
+        if (g('fDetach')) ef.detachmentEffort = g('fDetach').value;
+        if (g('fCustomTrigger')) ef.customTrigger = g('fCustomTrigger').value;
+        if (g('fAnxiety')) ef.anxietyLevel = Number(g('fAnxiety').value);
+        if (g('fPanicLogged')) ef.panicLogged = g('fPanicLogged').checked;
+        if (g('fPanicDuration')) ef.panicDuration = g('fPanicDuration').value;
+        if (g('fGrounding')) ef.groundingNote = g('fGrounding').value;
+        if (g('fShared')) ef.sharedWithAsif = g('fShared').checked;
+      };
+
+      document.querySelectorAll('.trigger-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncEntryDraft();
+          const label = btn.dataset.trigger;
+          const arr = state.entryForm.triggers || [];
+          state.entryForm.triggers = arr.includes(label) ? arr.filter(x => x !== label) : [...arr, label];
+          render();
+        });
+      });
+
+      document.querySelectorAll('.symptom-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncEntryDraft();
+          const sym = btn.dataset.symptom;
+          const arr = state.entryForm.panicSymptoms || [];
+          state.entryForm.panicSymptoms = arr.includes(sym) ? arr.filter(x => x !== sym) : [...arr, sym];
+          render();
+        });
+      });
+
+      const panicCb = document.getElementById('fPanicLogged');
+      if (panicCb) panicCb.addEventListener('change', () => { syncEntryDraft(); render(); });
+
+      const anxietyRange = document.getElementById('fAnxiety');
+      if (anxietyRange) anxietyRange.addEventListener('input', () => { syncEntryDraft(); render(); });
+
+      const toggleSharedFilter = document.getElementById('toggleSharedFilter');
+      if (toggleSharedFilter) {
+        toggleSharedFilter.addEventListener('click', () => {
+          state.filterSharedOnly = !state.filterSharedOnly;
+          render();
+        });
+      }
+
+      const diaryForm = document.getElementById('diaryForm');
+      if (diaryForm) {
+        diaryForm.addEventListener('submit', e => {
+          e.preventDefault();
+          syncEntryDraft();
+          const ef = state.entryForm;
+          const stamp = nowStamp();
+          const triggers = [...(ef.triggers || [])];
+          const custom = (ef.customTrigger || '').trim();
+          if (custom && !triggers.includes(custom)) {
+            triggers.push(custom);
+          }
+
+          const newEntry = {
+            id: `e-${Date.now()}`,
+            createdAt: stamp,
+            expectedFromAsif: ef.expectedFromAsif.trim() || 'Clear communication',
+            normalExpectation: ef.normalExpectation.trim(),
+            actualAction: ef.actualAction.trim() || 'No reply logged',
+            whatHurt: ef.whatHurt.trim(),
+            detachmentEffort: ef.detachmentEffort.trim(),
+            triggers,
+            anxietyLevel: ef.anxietyLevel,
+            panicLogged: ef.panicLogged,
+            panicDuration: ef.panicDuration,
+            panicSymptoms: [...(ef.panicSymptoms || [])],
+            groundingNote: ef.groundingNote.trim(),
+            sharedWithAsif: Boolean(ef.sharedWithAsif),
+            asifReply: '',
+            replyRevisions: []
+          };
+
+          state.entries.unshift(newEntry);
+          appendLedgerRecord({
+            author: 'Roshni',
+            type: 'diary_entry',
+            targetId: newEntry.id,
+            sharedWithAsif: newEntry.sharedWithAsif,
+            replied: false,
+            payload: newEntry
+          });
+
+          ef.expectedFromAsif = '';
+          ef.actualAction = '';
+          ef.whatHurt = '';
+          ef.detachmentEffort = '';
+          ef.customTrigger = '';
+          ef.panicLogged = false;
+          ef.panicSymptoms = [];
+          ef.groundingNote = '';
+          saveState();
+          render();
+          showToast('Diary entry saved & appended to ledger');
+        });
+      }
+
+      // 21-day grid
+      document.querySelectorAll('.day-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dayNum = Number(btn.dataset.day);
+          const item = state.days21.find(d => d.day === dayNum);
+          if (item) item.done = !item.done;
+          saveState();
+          render();
+        });
+      });
+
+      // Smiles
+      const smileForm = document.getElementById('smileForm');
+      if (smileForm) {
+        smileForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const text = document.getElementById('smileText').value.trim();
+          const tag = document.getElementById('smileTag').value;
+          if (!text) return;
+          const smileObj = { id: `s-${Date.now()}`, date: new Date().toISOString().slice(0, 10), text, tag };
+          state.smiles.unshift(smileObj);
+          state.smileDraft.text = '';
+          appendLedgerRecord({
+            author: 'Roshni',
+            type: 'smile_log',
+            targetId: smileObj.id,
+            sharedWithAsif: true,
+            replied: false,
+            payload: smileObj
+          });
+          saveState();
+          render();
+          showToast('Smile saved & appended to ledger');
+        });
+      }
+
+      // Asif replies (structured + revision history + mirror)
+      document.querySelectorAll('.asif-reply-input').forEach(ta => {
+        ta.addEventListener('input', () => {
+          state.asifRepliesDraft[ta.dataset.replyId] = ta.value;
+        });
+      });
+      document.querySelectorAll('.asif-struct-cap').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const id = inp.dataset.structCap;
+          state.asifStructuredDraft[id] = { ...(state.asifStructuredDraft[id] || {}), capacityNote: inp.value };
+        });
+      });
+      document.querySelectorAll('.asif-struct-stance').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const id = sel.dataset.structStance;
+          state.asifStructuredDraft[id] = { ...(state.asifStructuredDraft[id] || {}), stance: sel.value };
+        });
+      });
+      document.querySelectorAll('.save-reply-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.saveReply;
+          const entry = state.entries.find(e => e.id === id);
+          if (!entry) return;
+          const val = (state.asifRepliesDraft[id] ?? entry.asifReply ?? '').trim();
+          if (!val) return;
+          entry.replyRevisions = entry.replyRevisions || [];
+          if (entry.asifReply && entry.asifReply !== val) {
+            entry.replyRevisions.push({ at: nowStamp(), message: entry.asifReply });
+          }
+          entry.asifReply = val;
+          const meta = state.asifStructuredDraft[id] || { capacityNote: 'Not specified', stance: 'Acknowledgment' };
+          appendLedgerRecord({
+            author: 'Asif',
+            type: 'entry_reply',
+            targetId: entry.id,
+            sharedWithAsif: true,
+            replied: true,
+            payload: { message: val, ...meta, revisions: entry.replyRevisions }
+          });
+          saveState();
+          render();
+          showToast('Reply saved & mirrored to both sections');
+        });
+      });
+
+      // Ledger filters
+      const lAuthor = document.getElementById('ledgerAuthorFilter');
+      const lType = document.getElementById('ledgerTypeFilter');
+      const lStatus = document.getElementById('ledgerStatusFilter');
+      if (lAuthor) lAuthor.addEventListener('change', e => { state.ledgerFilters.author = e.target.value; render(); });
+      if (lType) lType.addEventListener('change', e => { state.ledgerFilters.type = e.target.value; render(); });
+      if (lStatus) lStatus.addEventListener('change', e => { state.ledgerFilters.status = e.target.value; render(); });
+    }
+
+    render();
+  </script>
+</body>
+</html>
